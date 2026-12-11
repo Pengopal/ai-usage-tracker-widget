@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-11
+
+### Desktop
+
+- Fixed Windows tray icon loading and set the icon used by the taskbar when pinning the installed or portable app.
+
 ## [1.4.0] - 2026-11-28
 
 ### Desktop
