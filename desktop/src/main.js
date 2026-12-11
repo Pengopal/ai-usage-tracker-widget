@@ -1,5 +1,5 @@
 const {
-  app, BrowserWindow, ipcMain, Tray, Menu, shell, Notification, screen,
+  app, BrowserWindow, ipcMain, Tray, Menu, shell, Notification, screen, nativeImage,
 } = require('electron');
 const path = require('path');
 const { mkdirSync } = require('fs');
@@ -16,9 +16,9 @@ const SYNC_MS = 60 * 1000;
 const PACE_ALERT_MS = 30 * 60 * 1000;
 const BACK_FROM_PCT = 90;
 const BACK_BELOW_PCT = 50;
+const APP_ID = 'com.mufurqan.aiusagetracker';
 const APP_NAME = 'Pengopal AI Usage Tracker';
 const appIcon = path.join(__dirname, 'assets', 'app-icon.png');
-const trayIcon = path.join(__dirname, 'assets', 'app-icon.ico');
 
 let win = null;
 let tray = null;
@@ -86,6 +86,16 @@ function createWindow() {
       sandbox: true,
     },
   });
+  if (process.platform === 'win32' && app.isPackaged) {
+    // The portable build runs from a temporary directory. Pin its launcher instead.
+    const executable = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+    win.setAppDetails({
+      appId: APP_ID,
+      appIconPath: executable,
+      relaunchCommand: `"${executable}"`,
+      relaunchDisplayName: APP_NAME,
+    });
+  }
   if (store.data.settings.alwaysOnTop) win.setAlwaysOnTop(true, 'floating');
 
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -170,6 +180,8 @@ function refreshTrayMenu() {
 }
 
 function createTray() {
+  // Decode the PNG in Electron so the tray does not have to load an ICO from the archive.
+  const trayIcon = nativeImage.createFromPath(appIcon).resize({ width: 32, height: 32, quality: 'best' });
   tray = new Tray(trayIcon);
   tray.setToolTip(APP_NAME);
   tray.on('click', () => (win.isVisible() && win.isFocused() ? win.hide() : showWindow()));
@@ -457,7 +469,7 @@ function registerIpc() {
 app.on('second-instance', showWindow);
 
 app.whenReady().then(() => {
-  app.setAppUserModelId('com.mufurqan.aiusagetracker');
+  app.setAppUserModelId(APP_ID);
   store = new Store(app.getPath('userData'));
   chatgpt = new ChatGPT({
     binary: bundledCodex(app.isPackaged),
